@@ -128,6 +128,16 @@ MEASUREMENT_CATALOG: tuple[MeasurementDefinition, ...] = (
 
 MEASUREMENT_BY_NAME = {definition.name: definition for definition in MEASUREMENT_CATALOG}
 MEASUREMENT_NAMES = tuple(definition.name for definition in MEASUREMENT_CATALOG)
+SHAPE_MEASUREMENT_NAMES = tuple(
+    definition.name for definition in MEASUREMENT_CATALOG if definition.domain == "shape"
+)
+POSE_MEASUREMENT_NAMES = tuple(
+    definition.name for definition in MEASUREMENT_CATALOG if definition.domain == "pose"
+)
+PROFILE_MEASUREMENT_NAMES = tuple(
+    definition.name for definition in MEASUREMENT_CATALOG if definition.domain == "profile"
+)
+NEUTRAL_CONTROL_NAMES = SHAPE_MEASUREMENT_NAMES + PROFILE_MEASUREMENT_NAMES
 
 if len(MEASUREMENT_CATALOG) != 66:  # pragma: no cover - import-time contract guard
     raise RuntimeError(f"Expected 66 measurements, got {len(MEASUREMENT_CATALOG)}")
@@ -145,6 +155,10 @@ __all__ = [
     "MEASUREMENT_BY_NAME",
     "MEASUREMENT_CATALOG",
     "MEASUREMENT_NAMES",
+    "NEUTRAL_CONTROL_NAMES",
+    "POSE_MEASUREMENT_NAMES",
+    "PROFILE_MEASUREMENT_NAMES",
+    "SHAPE_MEASUREMENT_NAMES",
     "MeasurementDefinition",
     "MeasurementDomain",
     "MeasurementTier",

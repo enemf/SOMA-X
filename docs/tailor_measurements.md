@@ -35,6 +35,46 @@ damped pseudoinverse. Each resulting coefficient is locally calibrated in the un
 of its measurement. The fitter still re-measures the mesh because this calibration
 is only a first-order approximation.
 
+## Full neutral-body controller
+
+`HybridMeasurementController` exposes all 53 `shape` values and both `profile`
+values while keeping the 11 pose-domain values out of the control vector. It
+combines 20 MHR body-identity channels, 68 native scale channels, six bone-length
+flexibles, global scale, and locally calibrated surface directions. The controller
+can be built once and saved as a data-only NPZ:
+
+```python
+from soma import build_hybrid_measurement_controller
+
+controller, diagnostics = build_hybrid_measurement_controller(layer, measurer)
+controller.save("out/hybrid_controller.npz")
+
+deltas = controller.tensor_from_mapping(
+    {
+        "stature_cm": 3.0,
+        "chest_bust_circumference_cm": 2.0,
+        "waist_circumference_cm": -1.5,
+    }
+)
+body_parameters = controller(deltas)
+```
+
+Several named values are exact algebraic aliases or sums: for example, waist
+circumference is the sum of its front and back arcs. Mapping-based inputs propagate
+those dependencies automatically, and dense inputs are projected to a consistent
+combination. Therefore 55 values are addressable, but they are not 55 independent
+anatomical degrees of freedom.
+
+The population tool writes one GLB per body, all parameters, the 55 requested
+control deltas, the 66 re-measured outputs, distribution statistics, quality checks,
+and front/side preview sheets. Bidirectional control can be audited independently:
+
+```bash
+python tools/audit_tailor_controls.py \
+  --controller out/tailor_dataset_1000/hybrid_controller.npz \
+  --output out/tailor_dataset_1000/control_audit.json
+```
+
 ## Command-line example
 
 ```bash

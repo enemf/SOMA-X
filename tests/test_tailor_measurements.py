@@ -11,6 +11,11 @@ from soma.measurements import (
     MEASUREMENT_BY_NAME,
     MEASUREMENT_CATALOG,
     MEASUREMENT_NAMES,
+    NEUTRAL_CONTROL_NAMES,
+    POSE_MEASUREMENT_NAMES,
+    PROFILE_MEASUREMENT_NAMES,
+    SHAPE_MEASUREMENT_NAMES,
+    HybridMeasurementController,
     SemanticMorphBasis,
     SOMAMeasurementFitter,
     SOMATailorMeasurer,
@@ -32,6 +37,51 @@ def test_tailor_catalog_is_stable_66_value_contract():
     assert {entry.domain for entry in MEASUREMENT_CATALOG} == {"shape", "pose", "profile"}
     assert MEASUREMENT_NAMES[0] == "stature_cm"
     assert MEASUREMENT_NAMES[-1] == "leg_length_alignment_score"
+    assert len(SHAPE_MEASUREMENT_NAMES) == 53
+    assert len(POSE_MEASUREMENT_NAMES) == 11
+    assert len(PROFILE_MEASUREMENT_NAMES) == 2
+    assert len(NEUTRAL_CONTROL_NAMES) == 55
+    assert set(NEUTRAL_CONTROL_NAMES).isdisjoint(POSE_MEASUREMENT_NAMES)
+
+
+def test_hybrid_controller_exposes_every_non_pose_value_and_propagates_dependencies():
+    num_native = 20 + 68 + 6 + 1
+    inverse = torch.zeros(num_native, len(NEUTRAL_CONTROL_NAMES))
+    inverse[: len(NEUTRAL_CONTROL_NAMES)] = torch.eye(len(NEUTRAL_CONTROL_NAMES))
+    controller = HybridMeasurementController(
+        control_names=NEUTRAL_CONTROL_NAMES,
+        surface_direction_names=(),
+        active_identity_indices=tuple(range(20)),
+        reference_values=torch.ones(len(NEUTRAL_CONTROL_NAMES)),
+        tolerances=torch.ones(len(NEUTRAL_CONTROL_NAMES)),
+        native_standard_deviations=torch.ones(num_native),
+        surface_standard_deviations=torch.empty(0),
+        inverse_response=inverse,
+        surface_directions=torch.empty(0, 4, 3),
+        normalized_projection=torch.eye(len(NEUTRAL_CONTROL_NAMES)),
+        singular_values=torch.ones(len(NEUTRAL_CONTROL_NAMES)),
+        effective_rank=46,
+        num_identity_coeffs=45,
+        num_scale_params=68,
+    )
+
+    for name in NEUTRAL_CONTROL_NAMES:
+        deltas = controller.tensor_from_mapping({name: 1.0})
+        assert deltas.shape == (1, 55)
+        assert deltas.abs().sum() > 0
+        output = controller(deltas)
+        assert output.standardized_channels.abs().sum() > 0
+
+    waist = controller.tensor_from_mapping({"waist_to_seat_cm": 2.0})
+    for alias in (
+        "waist_to_hips_cm",
+        "crotch_depth_cm",
+        "waist_to_seat_cm",
+        "waist_to_upper_leg_cm",
+    ):
+        assert waist[0, NEUTRAL_CONTROL_NAMES.index(alias)] == 2.0
+    with pytest.raises(KeyError):
+        controller.tensor_from_mapping({"pelvic_tilt_deg": 1.0})
 
 
 def test_soft_tape_measures_cylinder_and_backpropagates():
@@ -41,7 +91,11 @@ def test_soft_tape_measures_cylinder_and_backpropagates():
     for y in (-0.01, 0.0, 0.01):
         rings.append(
             torch.stack(
-                (radius * torch.cos(angles), torch.full_like(angles, y), radius * torch.sin(angles)),
+                (
+                    radius * torch.cos(angles),
+                    torch.full_like(angles, y),
+                    radius * torch.sin(angles),
+                ),
                 dim=-1,
             )
         )

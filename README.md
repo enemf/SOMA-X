@@ -207,6 +207,17 @@ python tools/fit_tailor_measurements.py \
 See [Measurement-driven tailoring bodies](docs/tailor_measurements.md) for the API,
 the semantic-morph construction, output format, and current calibration limits.
 
+The hybrid controller exposes all 55 non-pose values through MHR identity, joint
+scaling, bone-length flexibles, and local surface directions. Generate a validated
+research population with:
+
+```bash
+python tools/generate_tailor_dataset.py \
+  --data-root assets \
+  --count 1000 \
+  --output-dir out/tailor_dataset_1000
+```
+
 ## Running the Demo
 
 Install the demo environment (includes pyrender, tqdm, imageio with ffmpeg for video output):
