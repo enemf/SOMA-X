@@ -19,6 +19,7 @@ ignore = ["E501"]
 "**/build_soma_hand_npz.py" = ["E402"]
 "tools/pose_converter.py" = ["E402"]
 "tools/demo_soma_vis.py" = ["E402"]
+"tools/fit_tailor_measurements.py" = ["E402"]
 # Warp kernels use int()/float() as type declarations, not redundant casts
 "soma/geometry/*_warp.py" = ["UP018"]
 

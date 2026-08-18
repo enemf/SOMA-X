@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — measurement-driven tailoring fork
+
+- Added a stable 66-value tailoring measurement/configuration catalog.
+- Added topology-independent differentiable tape, arc, length, angle, and profile
+  measurements derived from SOMA skinning groups and public joints.
+- Added `rest_shape_offsets` as a pre-skinning semantic morph extension point.
+- Added Jacobian-derived semantic morph bases and an inverse MHR/SOMA measurement
+  fitter that reports achieved values and residuals.
+- Added a command-line fitting/export example and real-asset end-to-end tests.
+
 ## v0.2.1
 
 SOMA-X v0.2.1 is the recommended 0.2 series release. The 0.2 series is a

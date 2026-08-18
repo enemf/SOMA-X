@@ -28,6 +28,15 @@ from .io import (
     save_soma_usd,
     write_usd_mesh,
 )
+from .measurements import (
+    MEASUREMENT_BY_NAME,
+    MEASUREMENT_CATALOG,
+    MEASUREMENT_NAMES,
+    SemanticMorphBasis,
+    SOMAMeasurementFitter,
+    SOMATailorMeasurer,
+    build_measurement_gradient_basis,
+)
 from .smpl import (
     SMPLFamilyPoseTransferResult,
     SMPLFamilyTopologyBridge,
@@ -92,6 +101,13 @@ __all__ = [
     "SomaLayer",
     "Unit",
     "BaseIdentityModel",
+    "MEASUREMENT_BY_NAME",
+    "MEASUREMENT_CATALOG",
+    "MEASUREMENT_NAMES",
+    "SOMATailorMeasurer",
+    "SOMAMeasurementFitter",
+    "SemanticMorphBasis",
+    "build_measurement_gradient_basis",
     "SMPLFamilyPoseTransferResult",
     "SMPLFamilyTopologyBridge",
     "remove_joint_orient_local",
