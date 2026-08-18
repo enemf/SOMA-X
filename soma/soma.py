@@ -1368,6 +1368,7 @@ class SOMALayer(nn.Module):
         repose_to_bind_pose: bool = True,
         global_scale: float | torch.Tensor = 1.0,
         kwargs: Mapping[str, Any] | None = None,
+        rest_shape_offsets: torch.Tensor | None = None,
     ) -> None:
         """Cache rest shape and fitted skeleton for the given identity.
 
@@ -1388,12 +1389,38 @@ class SOMALayer(nn.Module):
             global_scale: uniform scale scalar or (B,) tensor. Default 1.0.
             kwargs: optional dict forwarded to the identity model's
                 `get_rest_shape`.
+            rest_shape_offsets: optional semantic vertex offsets applied in the
+                identity model's SOMA topology before skeleton fitting, LOD transfer,
+                reposing, and skinning. Shape ``(V, 3)``, ``(1, V, 3)``, or
+                ``(B, V, 3)`` in ``output_unit``. This is the stable extension point
+                for measurement-driven morphs.
         """
         self._validate_soma_bone_scales(scale_params)
         identity_scale_params = None if self.identity_model_type == "soma" else scale_params
         self._cached_identity_rest_shape = self.identity_model(
             identity_coeffs, identity_scale_params, kwargs=kwargs, global_scale=global_scale
         )
+        if rest_shape_offsets is not None:
+            offsets = rest_shape_offsets.to(
+                device=self._cached_identity_rest_shape.device,
+                dtype=self._cached_identity_rest_shape.dtype,
+            )
+            if offsets.ndim == 2:
+                offsets = offsets.unsqueeze(0)
+            expected_tail = self._cached_identity_rest_shape.shape[1:]
+            if offsets.ndim != 3 or offsets.shape[1:] != expected_tail:
+                raise ValueError(
+                    "rest_shape_offsets must have shape "
+                    f"(V, 3), (1, V, 3), or (B, V, 3) with (V, 3)={expected_tail}; "
+                    f"got {tuple(rest_shape_offsets.shape)}"
+                )
+            identity_batch = self._cached_identity_rest_shape.shape[0]
+            if offsets.shape[0] not in (1, identity_batch):
+                raise ValueError(
+                    "rest_shape_offsets batch must be 1 or match identity_coeffs; "
+                    f"got {offsets.shape[0]} and {identity_batch}"
+                )
+            self._cached_identity_rest_shape = self._cached_identity_rest_shape + offsets
         self._cached_rest_shape = self._cached_identity_rest_shape
         if self.identity_lod_transfer is not None:
             self._cached_rest_shape = self.identity_lod_transfer(self._cached_identity_rest_shape)
@@ -1616,6 +1643,7 @@ class SOMALayer(nn.Module):
         global_scale: float | torch.Tensor = 1.0,
         kwargs: Mapping[str, Any] | None = None,
         return_transforms: bool | None = None,
+        rest_shape_offsets: torch.Tensor | None = None,
     ) -> SOMAPoseOutput:
         """Combined prepare_identity + pose (convenience).
 
@@ -1642,6 +1670,9 @@ class SOMALayer(nn.Module):
             return_transforms: **deprecated** -- `"transforms"` is always
                 included in the result. Emits `DeprecationWarning` and
                 has no effect.
+            rest_shape_offsets: optional semantic vertex offsets in SOMA identity
+                topology and ``output_unit``. Applied before skeleton fitting, LOD
+                transfer, reposing, and skinning. See :meth:`prepare_identity`.
 
         Returns:
             SOMAPoseOutput (all translations in `output_unit`):
@@ -1664,6 +1695,7 @@ class SOMALayer(nn.Module):
             repose_to_bind_pose=apply_correctives,
             global_scale=global_scale,
             kwargs=kwargs,
+            rest_shape_offsets=rest_shape_offsets,
         )
         return self.pose(
             poses,

@@ -188,6 +188,36 @@ output = soma(poses, identity, scale_params=scale_params)
 vertices = output["vertices"]
 ```
 
+### Measurement-driven tailoring body
+
+This fork adds a 66-value made-to-measure catalog, differentiable tape geometry,
+semantic rest-shape morphs, and an inverse fitter for MHR-backed SOMA bodies. Shape
+and natural-stance pose values remain separate, and every fit reports the values
+re-measured from the generated mesh.
+
+```bash
+python tools/fit_tailor_measurements.py \
+  --data-root assets \
+  --target stature_cm=178 \
+  --target chest_bust_circumference_cm=102 \
+  --target waist_circumference_cm=86 \
+  --output out/shirt_body.npz
+```
+
+See [Measurement-driven tailoring bodies](docs/tailor_measurements.md) for the API,
+the semantic-morph construction, output format, and current calibration limits.
+
+The hybrid controller exposes all 55 non-pose values through MHR identity, joint
+scaling, bone-length flexibles, and local surface directions. Generate a validated
+research population with:
+
+```bash
+python tools/generate_tailor_dataset.py \
+  --data-root assets \
+  --count 1000 \
+  --output-dir out/tailor_dataset_1000
+```
+
 ## Running the Demo
 
 Install the demo environment (includes pyrender, tqdm, imageio with ffmpeg for video output):

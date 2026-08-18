@@ -44,6 +44,7 @@ api/geometry
 
 data_assets
 procedural_control_format
+tailor_measurements
 ```
 
 ```{toctree}
