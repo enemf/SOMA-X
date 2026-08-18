@@ -110,4 +110,3 @@ In particular:
 - the fitter always returns achieved values instead of claiming that every target
   was reached exactly;
 - garment ease is a pattern parameter and must not be baked into body measurements.
-
